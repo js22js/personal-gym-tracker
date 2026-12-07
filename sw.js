@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever you change any file so phones pick up the new version.
-const VERSION = 'rebuild-v2';
+const VERSION = 'rebuild-v3';
 const FILES = [
   './',
   'index.html',
