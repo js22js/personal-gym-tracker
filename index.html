@@ -340,23 +340,28 @@ function workoutPct(d = todayISO()){
 const LEGUMES = ['Black chana','Green gram (pachapayaru)','Horse gram (kollu)','Black-eyed peas'];
 const legumeFor = d => LEGUMES[(parseD(d).getDay() + 6) % 7 % 4];
 
-function meals(d = todayISO()){
+function meals(d = todayISO(), whey = S.settings.whey){
   const st = S.settings;
-  const bfProtein = st.whey ? ['Whey (in water)','1 scoop · 30 g',120,24] : ['Chicken, air-fried','120 g cooked',198,37];
+  const bfProtein = whey ? ['Whey (in water)','1 scoop · 30 g',120,24] : ['Chicken, air-fried','120 g cooked',198,37];
   const bfCarb = st.bf === 'B'
     ? [['Black chana, boiled','100 g',164,9]]
     : [['Potato, boiled','100 g',87,2],['Sweet potato, boiled','100 g',86,1.6]];
   return [
     { id:'pre', t:'6:50 AM', n:'Pre-gym', items:[['Banana','~120 g',105,1]], note:'Or black coffee. On Sunday, eat the banana with your snack.' },
     { id:'bf', t:'8:30 AM', n:'Breakfast', items:[bfProtein,['Whole egg, boiled','1 egg',70,6], ...bfCarb, ['Capsicum, air-fried','100 g',26,1],['Guava','75 g (half)',51,2]],
-      note: st.whey ? null : 'No whey yet, so it’s 120 g chicken. Switch it on the Fuel tab once you buy whey.' },
+      note: whey ? null : 'No whey yet, so it’s 120 g chicken. Switch it on the Fuel tab once you buy whey.' },
     { id:'lunch', t:'1:00 PM', n:'Lunch', items:[['Chicken, air-fried','150 g cooked',248,46.5],['Whole eggs, boiled','2 eggs',140,12],['Sweet potato, boiled','100 g',86,1.6],['Mixed veg (carrot, beans, capsicum, cucumber)','150 g',45,2.5],['Guava','75 g (other half)',51,2]] },
     { id:'snack', t:'4–5 PM', n:'Snack', items:[[legumeFor(d)+', boiled','150 g',195,12],['Pumpkin seeds (raw or dry-roasted)','15 g',84,4.5],['Cucumber','100 g',15,0.7]], note:'Lemon, salt and pepper on top.' },
     { id:'dinner', t:'8:00 PM', n:'Dinner · overnight oats', items:[['Rolled oats','60 g dry',228,7.8],['Chia seeds','15 g',73,2.5],['Greek yogurt, plain','200 g',140,20],['Low-fat milk','150 ml',65,5],['Blueberries','50 g',29,0.4]], note:'Make it the night before.' }
   ];
 }
 const OIL = 45; // 5 g oil spray across the day
-function totals(d){ let k = OIL, p = 0; meals(d).forEach(m => m.items.forEach(i => { k += i[2]; p += i[3]; })); return { kcal: Math.round(k/10)*10, prot: Math.round(p) }; }
+function totals(d, whey){ let k = OIL, p = 0; meals(d, whey).forEach(m => m.items.forEach(i => { k += i[2]; p += i[3]; })); return { kcal: Math.round(k/10)*10, prot: Math.round(p) }; }
+function wheyNote(d){
+  if (S.settings.whey) return '';
+  const w = totals(d, true);
+  return `<p class="sub">No-whey version: 120 g chicken at breakfast. Once you buy whey and switch it on in Fuel, it drops to the plan: ${w.kcal.toLocaleString()} kcal · ${w.prot} g protein.</p>`;
+}
 const MEAL_IDS = ['pre','bf','lunch','snack','dinner'];
 const mealsDone = d => MEAL_IDS.filter(id => ((S.days[d]||{}).m||{})[id]).length;
 const WATER_STEPS = 6; // 6 × 500 ml = 3 L
@@ -413,6 +418,7 @@ function vToday(){
   <section class="hero">
     <div class="top"><span>${fmt(t,{weekday:'long', day:'numeric', month:'long'})}</span><span class="pill">${streak()} day streak</span></div>
     <div><div class="big">${esc(p.name)}</div></div>
+    ${wheyNote(t)}
     <p class="sub">${p.kind==='rest' ? esc(p.blurb) : p.kind==='gym' ? '30 min treadmill, then weights' : 'Warm-up, 4 rounds, cool-down'}</p>
     <div class="week" aria-label="This week">${weekBars()}</div>
     <div class="stats">
@@ -527,6 +533,7 @@ function vFuel(){
   <section class="hero">
     <div class="top"><span>Daily plan</span><span class="pill">same every day</span></div>
     <div class="big">${tot.kcal.toLocaleString()} kcal</div>
+    ${wheyNote(t)}
     <div class="stats">
       <div class="stat">Protein<b>${tot.prot} g</b></div>
       <div class="stat">Eggs<b>3 a day</b></div>
